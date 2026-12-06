@@ -438,3 +438,51 @@ button.warning{
   background:#e5e7eb!important;
   color:#4b5563!important;
 }
+
+
+/* =========================================================
+   v43 หัวตารางรายงานคะแนนค้างด้านบน
+   ========================================================= */
+
+/* จำกัดความสูงเฉพาะตารางรายงานคะแนน เพื่อให้เลื่อนนักเรียนภายในตาราง
+   และทำให้หัวคอลัมน์ติดค้างด้านบนได้จริง */
+#reportPreCapture,
+#reportMidCapture,
+#reportPostCapture,
+#reportFinalCapture{
+  max-height:68vh;
+  overflow:auto;
+  scrollbar-gutter:stable;
+  position:relative;
+}
+
+/* หัวตาราง เลขที่ / รหัส / ชื่อ / งานต่าง ๆ / รวม ค้างด้านบน */
+#reportPreTable thead th,
+#reportMidTable thead th,
+#reportPostTable thead th,
+#reportFinalTable thead th{
+  position:sticky;
+  top:0;
+  z-index:8;
+  background:#eef6ff;
+  color:#111827;
+  box-shadow:0 2px 0 #cbd5e1, 0 5px 10px rgba(15,23,42,.08);
+}
+
+/* ช่วยให้ขอบหัวตารางเห็นชัดตอนเลื่อนลงล่าง */
+#reportPreTable thead,
+#reportMidTable thead,
+#reportPostTable thead,
+#reportFinalTable thead{
+  position:relative;
+  z-index:8;
+}
+
+@media(max-width:900px){
+  #reportPreCapture,
+  #reportMidCapture,
+  #reportPostCapture,
+  #reportFinalCapture{
+    max-height:62vh;
+  }
+}
