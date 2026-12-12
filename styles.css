@@ -542,3 +542,29 @@ button.warning{
   border:2px solid #7dd3fc!important;
   font-weight:900;
 }
+
+
+/* =========================================================
+   v45 ย่อชื่อนักเรียนอัตโนมัติแทนการเลื่อนแนวนอน
+   ========================================================= */
+.student-name{
+  white-space:nowrap!important;
+  overflow:visible!important;
+  overflow-x:visible!important;
+  overflow-y:visible!important;
+  text-overflow:clip!important;
+  max-width:100%!important;
+  width:100%;
+  line-height:1.2;
+}
+
+.scan-pop-main{
+  white-space:nowrap!important;
+  overflow:visible!important;
+  overflow-x:visible!important;
+  overflow-y:visible!important;
+  text-overflow:clip!important;
+  max-width:100%!important;
+  width:100%;
+  line-height:1.08;
+}

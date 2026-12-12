@@ -188,6 +188,24 @@ async function linkSavedScoreToAttendance(stu,ass){
   }
 }
 
+
+// ===========================================
+// v45 ย่อชื่อนักเรียนอัตโนมัติให้อยู่บรรทัดเดียว
+// ===========================================
+function fitSingleLineText(el, maxPx=30, minPx=14){
+  if(!el) return;
+  el.style.fontSize=`${maxPx}px`;
+
+  // รอ browser คำนวณขนาดจริงก่อน แล้วค่อยลดทีละ 1px
+  requestAnimationFrame(()=>{
+    let size=maxPx;
+    while(el.scrollWidth > el.clientWidth && size > minPx){
+      size-=1;
+      el.style.fontSize=`${size}px`;
+    }
+  });
+}
+
 function focusBarcodeInput(){
   const input=$('barcodeInput');
   if(!input) return toast('ไม่พบช่องรับเครื่องยิง');
@@ -347,7 +365,7 @@ async function collectBackupData(){
     supabaseClient.from('attendance_sessions').select('*')
   ]);
   const err=[r.error,s.error,a.error,sc.error,att.error,ses.error].find(Boolean); if(err) throw err;
-  return {app:'Kru Dew QR Score Studio',version:'v44',backed_up_at:new Date().toISOString(),rooms:r.data||roomList,students:s.data||[],assignments:a.data||[],scores:sc.data||[],attendance:att.data||[],attendance_sessions:ses.data||[]};
+  return {app:'Kru Dew QR Score Studio',version:'v45',backed_up_at:new Date().toISOString(),rooms:r.data||roomList,students:s.data||[],assignments:a.data||[],scores:sc.data||[],attendance:att.data||[],attendance_sessions:ses.data||[]};
 }
 function backupFileName(){
   const d=new Date(); const p=n=>String(n).padStart(2,'0');
@@ -742,6 +760,7 @@ function showBigOverlay(kind, main, sub=''){
   const el=$('scanOverlay'); if(!el) return;
   el.className='scan-overlay show '+(kind||'');
   el.innerHTML=`<div class="scan-pop"><div class="scan-pop-label">${kind==='score'?'บันทึกคะแนนแล้ว':'พบนักเรียน'}</div><div class="scan-pop-main">${escapeHtml(main)}</div><div class="scan-pop-sub">${escapeHtml(sub)}</div></div>`;
+  fitSingleLineText(el.querySelector('.scan-pop-main'),72,18);
   clearTimeout(window.__scanOverlayTimer);
   window.__scanOverlayTimer=setTimeout(()=>{el.className='scan-overlay'; el.innerHTML='';},1800);
 }
@@ -797,6 +816,7 @@ async function handleStudentCode(code){
   safe('currentStudent',el=>{
     el.classList.remove('nonexistent-student-card');
     el.innerHTML=`<div class="student-name">${escapeHtml(stu.prefix||'')}${escapeHtml(stu.full_name)}</div><div class="student-meta">ห้อง ${escapeHtml(stu.room)} เลขที่ ${escapeHtml(stu.number||'-')} | รหัส ${escapeHtml(stu.student_code)}</div>`;
+    fitSingleLineText(el.querySelector('.student-name'),30,14);
   });
   showBigOverlay('student', `${stu.prefix||''}${stu.full_name}`, `ห้อง ${stu.room} เลขที่ ${stu.number||'-'} | สแกนคะแนนต่อ`);
   scanState='score';
