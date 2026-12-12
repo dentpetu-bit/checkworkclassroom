@@ -486,3 +486,59 @@ button.warning{
     max-height:62vh;
   }
 }
+
+
+/* =========================================================
+   v44 ป้องกันผิดห้อง + ชื่อบรรทัดเดียว + คะแนนพิเศษฟ้าพาสเทล
+   ========================================================= */
+
+/* ชื่อ-นามสกุลหลังยิงรหัสนักเรียนให้อยู่บรรทัดเดียว */
+.student-name{
+  white-space:nowrap;
+  max-width:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  font-size:clamp(22px,3vw,30px);
+  line-height:1.25;
+  padding-bottom:2px;
+}
+
+/* ชื่อใน pop-up ขนาดใหญ่หลังสแกน ให้อยู่บรรทัดเดียวเช่นกัน */
+.scan-pop-main{
+  white-space:nowrap;
+  max-width:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  font-size:clamp(30px,5vw,72px);
+}
+
+/* ข้อความเตือนเมื่อยิงนักเรียนคนละห้อง */
+.scan-room-warning-title{
+  color:#fbbf24;
+  font-size:20px;
+  font-weight:900;
+  line-height:1.35;
+  margin-bottom:6px;
+}
+
+/* คะแนนเกินคะแนนเต็ม = คะแนนพิเศษ สีฟ้าพาสเทล */
+.bonus-score{
+  background:#dff4ff!important;
+}
+.bonus-score .score-input{
+  background:#e8f7ff!important;
+  color:#075985!important;
+  border:2px solid #7dd3fc!important;
+  font-weight:900;
+}
+
+/* ตอน Export PNG ให้คะแนนพิเศษยังคงเป็นฟ้าพาสเทล */
+.report-export-table .bonus-score{
+  background:#dff4ff!important;
+}
+.report-export-table .bonus-score .export-score-value{
+  background:#e8f7ff!important;
+  color:#075985!important;
+  border:2px solid #7dd3fc!important;
+  font-weight:900;
+}

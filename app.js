@@ -29,7 +29,14 @@ function nonexistentBadge(s){
 function nonexistentRowClass(s){
   return isNonexistentStudent(s) ? ' class="nonexistent-student-row"' : '';
 }
-function scoreCellClass(score, maxScore){ const v=Number(score); const max=Number(maxScore); if(v===0) return 'zero-score'; if(Number.isFinite(max) && max>0 && v===max) return 'full-score'; return ''; }
+function scoreCellClass(score, maxScore){
+  const v=Number(score);
+  const max=Number(maxScore);
+  if(v===0) return 'zero-score';
+  if(Number.isFinite(max) && max>0 && v>max) return 'bonus-score';
+  if(Number.isFinite(max) && max>0 && v===max) return 'full-score';
+  return '';
+}
 async function withTimeout(promise, ms=12000, label='เชื่อมต่อช้าเกินไป'){ let t; const timeout=new Promise((_,rej)=>{t=setTimeout(()=>rej(new Error(label)),ms)}); try{return await Promise.race([promise,timeout]);} finally{clearTimeout(t);} }
 window.addEventListener('error', e => { setStatus('JavaScript error: '+(e.message||'ไม่ทราบสาเหตุ'), false); console.error(e.error||e.message); });
 window.addEventListener('unhandledrejection', e => { setStatus('Supabase/Network error: '+(e.reason?.message||e.reason||'ไม่ทราบสาเหตุ'), false); console.error(e.reason); });
@@ -340,7 +347,7 @@ async function collectBackupData(){
     supabaseClient.from('attendance_sessions').select('*')
   ]);
   const err=[r.error,s.error,a.error,sc.error,att.error,ses.error].find(Boolean); if(err) throw err;
-  return {app:'Kru Dew QR Score Studio',version:'v43',backed_up_at:new Date().toISOString(),rooms:r.data||roomList,students:s.data||[],assignments:a.data||[],scores:sc.data||[],attendance:att.data||[],attendance_sessions:ses.data||[]};
+  return {app:'Kru Dew QR Score Studio',version:'v44',backed_up_at:new Date().toISOString(),rooms:r.data||roomList,students:s.data||[],assignments:a.data||[],scores:sc.data||[],attendance:att.data||[],attendance_sessions:ses.data||[]};
 }
 function backupFileName(){
   const d=new Date(); const p=n=>String(n).padStart(2,'0');
@@ -740,12 +747,44 @@ function showBigOverlay(kind, main, sub=''){
 }
 async function onScan(decodedText){ const now=Date.now(); if(decodedText===lastText && now-lastAt<1600) return; lastText=decodedText; lastAt=now; const value=normalizeQR(decodedText); if(scanState==='student') await handleStudentCode(value); else await handleScore(value); }
 async function handleStudentCode(code){
+  const selectedRoom=String($('roomSelect')?.value||'').trim();
   let stu=students.find(s=>String(s.student_code)===String(code));
+
+  // ถ้าไม่พบในรายชื่อห้องปัจจุบัน ให้ค้นฐานข้อมูลเพื่อแยกว่า
+  // "ไม่มีรหัสนี้จริง" หรือ "เป็นนักเรียนของห้องอื่น"
   if(!stu){
-    const {data}=await supabaseClient.from('students').select('*').eq('student_code',code).maybeSingle();
+    const {data,error}=await supabaseClient
+      .from('students')
+      .select('*')
+      .eq('student_code',code)
+      .maybeSingle();
+
+    if(error) return toast(error.message);
     stu=data;
   }
+
   if(!stu) return toast('ไม่พบรหัสนักเรียน: '+code);
+
+  if(selectedRoom && String(stu.room||'').trim()!==selectedRoom){
+    selectedStudent=null;
+    scanState='student';
+    updateMode();
+
+    safe('currentStudent',el=>{
+      el.classList.remove('nonexistent-student-card');
+      el.innerHTML=`<div class="scan-room-warning-title">ไม่พบรายชื่อนักเรียนนี้ในห้อง ${escapeHtml(selectedRoom)}</div>
+        <div class="student-meta">QR นี้เป็นนักเรียนห้อง ${escapeHtml(stu.room||'-')} • ${escapeHtml(stu.prefix||'')}${escapeHtml(stu.full_name||'')}</div>`;
+    });
+
+    showBigOverlay(
+      'warning',
+      `ไม่มีรายชื่อในห้อง ${selectedRoom}`,
+      `QR นี้เป็นนักเรียนห้อง ${stu.room||'-'}`
+    );
+
+    return toast(`แจ้งเตือน: ไม่มีรายชื่อนักเรียนนี้ในห้อง ${selectedRoom}`);
+  }
+
   if(isNonexistentStudent(stu)){
     selectedStudent=null;
     scanState='student';
@@ -753,6 +792,7 @@ async function handleStudentCode(code){
     safe('currentStudent',el=>{el.classList.remove('nonexistent-student-card'); el.innerHTML='นักเรียนคนนี้อยู่ในเมนู “นักเรียนไม่มีตัวตน” จึงไม่สามารถลงคะแนนได้';});
     return toast('นักเรียนไม่มีตัวตน — ระบบไม่อนุญาตให้ลงคะแนน');
   }
+
   selectedStudent=stu;
   safe('currentStudent',el=>{
     el.classList.remove('nonexistent-student-card');
@@ -776,6 +816,11 @@ async function saveScore(studentCode, score){
   const assignmentId=$('assignmentSelect')?.value; if(!assignmentId){ toast('กรุณาเลือกชิ้นงาน'); return {saved:false}; }
   let stu = students.find(s=>String(s.student_code)===String(studentCode)); if(!stu){const {data}=await supabaseClient.from('students').select('*').eq('student_code',studentCode).maybeSingle(); stu=data}
   if(!stu){ toast('ไม่พบนักเรียน'); return {saved:false}; }
+  const selectedRoom=String($('roomSelect')?.value||'').trim();
+  if(selectedRoom && String(stu.room||'').trim()!==selectedRoom){
+    toast(`ไม่มีรายชื่อนักเรียนนี้ในห้อง ${selectedRoom} — นักเรียนอยู่ห้อง ${stu.room||'-'}`);
+    return {saved:false,wrongRoom:true,studentRoom:stu.room};
+  }
   if(isNonexistentStudent(stu)){ toast('นักเรียนไม่มีตัวตน — ไม่สามารถบันทึกคะแนนได้'); return {saved:false,nonexistent:true}; }
   const ass=assignments.find(a=>a.id===assignmentId);
   let existing=null; try{ existing=await getExistingScore(stu.id, assignmentId); }catch(e){ toast(e.message); return {saved:false}; }
