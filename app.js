@@ -14,6 +14,12 @@ let scanPeriod = 'pre';
 let keyboardScanBuffer = '', keyboardScanTimer = null, keyboardLastAt = 0;
 let attendanceStudents = [], attendanceRows = [], attendanceReportRows = [], attendanceSession = null;
 let nonexistentStudents = [];
+let individualScoreStudent = null;
+let individualScoreAssignments = [];
+let individualScoreMap = {};
+let individualQrCode = null;
+let individualLastText = '';
+let individualLastAt = 0;
 const $ = id => document.getElementById(id);
 const safe = (id, fn) => { const el = $(id); if (el && typeof fn === 'function') fn(el); return el; };
 function toast(msg){ const box=$('toast'); if(!box){ console.log(msg); return; } const el=document.createElement('div'); el.className='toast'; el.textContent=msg; box.appendChild(el); setTimeout(()=>el.remove(),3500); }
@@ -42,7 +48,7 @@ window.addEventListener('error', e => { setStatus('JavaScript error: '+(e.messag
 window.addEventListener('unhandledrejection', e => { setStatus('Supabase/Network error: '+(e.reason?.message||e.reason||'ไม่ทราบสาเหตุ'), false); console.error(e.reason); });
 
 function bindEvents(){
-  document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{ document.querySelectorAll('.nav,.page').forEach(x=>x.classList.remove('active')); b.classList.add('active'); const page=$(b.dataset.page); if(page) page.classList.add('active'); if(b.dataset.page==='scorePage' && supabaseClient){ prepareScoreAttendanceLink(); loadAssignments($('roomSelect')?.value); } if(b.dataset.page==='workPage' && supabaseClient) loadAssignments($('workRoomSelect')?.value); if(b.dataset.page==='studentPage' && supabaseClient) loadManagedStudents(); if(b.dataset.page==='realScorePage' && supabaseClient) loadRealScoreConfig(); if(b.dataset.page==='systemPage' && supabaseClient){ loadRooms(); renderRoomManager(); } if(b.dataset.page==='attendancePage' && supabaseClient){ prepareAttendancePage(); } if(b.dataset.page==='nonexistentPage' && supabaseClient){ loadNonexistentStudents(); } if(b.dataset.page==='assignmentOverviewPage' && supabaseClient){ loadAssignmentOverview(); } if(b.dataset.page==='reportPage' && supabaseClient){ prepareReportPage(); } });
+  document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{ document.querySelectorAll('.nav,.page').forEach(x=>x.classList.remove('active')); b.classList.add('active'); const page=$(b.dataset.page); if(page) page.classList.add('active'); if(b.dataset.page==='scorePage' && supabaseClient){ prepareScoreAttendanceLink(); loadAssignments($('roomSelect')?.value); } if(b.dataset.page==='workPage' && supabaseClient) loadAssignments($('workRoomSelect')?.value); if(b.dataset.page==='studentPage' && supabaseClient) loadManagedStudents(); if(b.dataset.page==='realScorePage' && supabaseClient) loadRealScoreConfig(); if(b.dataset.page==='systemPage' && supabaseClient){ loadRooms(); renderRoomManager(); } if(b.dataset.page==='attendancePage' && supabaseClient){ prepareAttendancePage(); } if(b.dataset.page==='nonexistentPage' && supabaseClient){ loadNonexistentStudents(); } if(b.dataset.page==='assignmentOverviewPage' && supabaseClient){ loadAssignmentOverview(); } if(b.dataset.page==='reportPage' && supabaseClient){ prepareReportPage(); } if(b.dataset.page==='individualScorePage' && supabaseClient){ prepareIndividualScorePage(); } });
   safe('roomSelect',el=>el.onchange=async()=>{
     resetScoreAttendanceLink('เปลี่ยนห้อง');
     await loadStudents();
@@ -52,6 +58,15 @@ function bindEvents(){
   safe('scoreAttendanceDate',el=>el.onchange=()=>resetScoreAttendanceLink('เปลี่ยนวันที่',true));
   safe('scoreAttendanceLinkOffBtn',el=>el.onclick=()=>setScoreAttendanceLink(false));
   safe('scoreAttendanceLinkOnBtn',el=>el.onclick=()=>setScoreAttendanceLink(true)); safe('workPeriodSelect',el=>el.onchange=()=>{}); safe('reportRoomSelect',el=>el.onchange=clearReportSelectionView); safe('reportPeriodSelect',el=>el.onchange=clearReportSelectionView); safe('startScanBtn',el=>el.onclick=startScan); safe('stopScanBtn',el=>el.onclick=stopScan); safe('manualSaveBtn',el=>el.onclick=manualSave); safe('barcodeFocusBtn',el=>el.onclick=focusBarcodeInput); safe('barcodeInput',el=>{ el.onkeydown=handleBarcodeInputKeydown; el.onfocus=()=>el.classList.add('scanner-ready'); el.onblur=()=>el.classList.remove('scanner-ready'); });
+  safe('individualCodeInput',el=>{
+    el.onkeydown=handleIndividualCodeKeydown;
+    el.onfocus=()=>el.classList.add('scanner-ready');
+    el.onblur=()=>el.classList.remove('scanner-ready');
+  });
+  safe('individualLookupBtn',el=>el.onclick=lookupIndividualFromInput);
+  safe('individualFocusBtn',el=>el.onclick=focusIndividualCodeInput);
+  safe('individualStartCameraBtn',el=>el.onclick=startIndividualQrScan);
+  safe('individualStopCameraBtn',el=>el.onclick=stopIndividualQrScan);
   document.querySelectorAll('[data-scan-period]').forEach(b=>b.onclick=()=>setScanPeriod(b.dataset.scanPeriod));
   safe('addAssignmentBtn',el=>el.onclick=addAssignment); safe('refreshAssignmentOverviewBtn',el=>el.onclick=loadAssignmentOverview); safe('loadReportBtn',el=>el.onclick=loadReport); safe('exportPreExcelBtn',el=>el.onclick=()=>exportReportExcel('pre')); safe('exportMidExcelBtn',el=>el.onclick=()=>exportReportExcel('mid')); safe('exportPostExcelBtn',el=>el.onclick=()=>exportReportExcel('post')); safe('exportFinalExcelBtn',el=>el.onclick=()=>exportReportExcel('final')); safe('exportPreImageBtn',el=>el.onclick=()=>exportReportImage('pre')); safe('exportMidImageBtn',el=>el.onclick=()=>exportReportImage('mid')); safe('exportPostImageBtn',el=>el.onclick=()=>exportReportImage('post')); safe('exportFinalImageBtn',el=>el.onclick=()=>exportReportImage('final'));
   safe('studentRoomSelect',el=>el.onchange=loadManagedStudents); safe('studentSearchInput',el=>el.oninput=renderStudentTable); safe('clearStudentFormBtn',el=>el.onclick=clearStudentForm);
@@ -206,6 +221,336 @@ function fitSingleLineText(el, maxPx=30, minPx=14){
   });
 }
 
+
+// ===========================================
+// v46 เช็คคะแนนรายบุคคล
+// ===========================================
+function prepareIndividualScorePage(){
+  safe('individualCodeInput',el=>{
+    el.value='';
+    setTimeout(()=>el.focus(),50);
+  });
+  safe('individualScoreStatusBadge',el=>el.textContent=individualScoreStudent?'กำลังแสดงข้อมูล':'รอค้นหา');
+}
+
+function focusIndividualCodeInput(){
+  const input=$('individualCodeInput');
+  if(!input) return toast('ไม่พบช่องรหัสนักเรียน');
+  input.focus();
+  input.select?.();
+  toast('พร้อมรับ QR / Barcode รหัสนักเรียน');
+}
+
+function handleIndividualCodeKeydown(e){
+  if(e.key!=='Enter' && e.key!=='Tab') return;
+  e.preventDefault();
+  const input=e.currentTarget;
+  const code=String(input?.value||'').trim();
+  if(input) input.value='';
+  if(!code) return;
+  processIndividualScannerText(code,'individual-input');
+}
+
+function lookupIndividualFromInput(){
+  const input=$('individualCodeInput');
+  const code=String(input?.value||'').trim();
+  if(input) input.value='';
+  if(!code) return toast('กรุณากรอกรหัสนักเรียน');
+  processIndividualScannerText(code,'manual');
+}
+
+async function processIndividualScannerText(text,source='scanner'){
+  const code=normalizeQR(String(text||'').trim());
+  if(!code) return;
+  await loadIndividualStudentScore(code);
+  safe('individualCodeInput',el=>el.focus());
+}
+
+async function startIndividualQrScan(){
+  if(!window.Html5Qrcode) return toast('โหลดระบบสแกน QR ไม่สำเร็จ');
+  if(individualQrCode) return toast('กล้องสแกนเปิดอยู่แล้ว');
+
+  individualQrCode=new Html5Qrcode('individualQrReader');
+  try{
+    await individualQrCode.start(
+      {facingMode:'environment'},
+      {fps:10,qrbox:{width:250,height:250}},
+      async decodedText=>{
+        const value=normalizeQR(decodedText);
+        const now=Date.now();
+        if(value===individualLastText && now-individualLastAt<1800) return;
+        individualLastText=value;
+        individualLastAt=now;
+        await loadIndividualStudentScore(value);
+      },
+      ()=>{}
+    );
+    toast('เปิดกล้องเช็คคะแนนรายบุคคลแล้ว');
+  }catch(e){
+    individualQrCode=null;
+    toast('เปิดกล้องไม่ได้: '+e.message);
+  }
+}
+
+async function stopIndividualQrScan(){
+  if(!individualQrCode) return;
+  await individualQrCode.stop().catch(()=>{});
+  await individualQrCode.clear().catch(()=>{});
+  individualQrCode=null;
+  safe('individualQrReader',el=>el.innerHTML='');
+  toast('ปิดกล้องแล้ว');
+}
+
+async function loadIndividualStudentScore(studentCode){
+  if(!supabaseClient) return toast('ยังไม่เชื่อมต่อ Supabase');
+  const code=String(studentCode||'').trim();
+  if(!code) return;
+
+  safe('individualScoreStatusBadge',el=>el.textContent='กำลังค้นหา...');
+
+  const {data:stu,error:studentError}=await supabaseClient
+    .from('students')
+    .select('*')
+    .eq('student_code',code)
+    .maybeSingle();
+
+  if(studentError){
+    safe('individualScoreStatusBadge',el=>el.textContent='ค้นหาไม่สำเร็จ');
+    return toast(studentError.message);
+  }
+
+  if(!stu){
+    individualScoreStudent=null;
+    safe('individualStudentCard',el=>el.classList.add('hidden'));
+    safe('individualScoreStatusBadge',el=>el.textContent='ไม่พบรหัส');
+    return toast('ไม่พบรหัสนักเรียน: '+code);
+  }
+
+  if(isNonexistentStudent(stu)){
+    individualScoreStudent=null;
+    safe('individualStudentCard',el=>el.classList.add('hidden'));
+    safe('individualScoreStatusBadge',el=>el.textContent='ไม่มีตัวตน');
+    return toast('นักเรียนคนนี้อยู่ในเมนู “นักเรียนไม่มีตัวตน” จึงไม่แสดงคะแนน');
+  }
+
+  const {data:ass,error:assignmentError}=await supabaseClient
+    .from('assignments')
+    .select('*')
+    .eq('room',stu.room)
+    .order('period',{ascending:true})
+    .order('sort_order',{ascending:true});
+
+  if(assignmentError){
+    safe('individualScoreStatusBadge',el=>el.textContent='โหลดงานไม่สำเร็จ');
+    return toast(assignmentError.message);
+  }
+
+  const assignments2=ass||[];
+  const assignmentIds=assignments2.map(a=>a.id);
+  let scoreRows=[];
+  try{
+    scoreRows=await fetchAllScores([stu.id],assignmentIds);
+  }catch(e){
+    safe('individualScoreStatusBadge',el=>el.textContent='โหลดคะแนนไม่สำเร็จ');
+    return toast(e.message);
+  }
+
+  const scoreMap={};
+  scoreRows.forEach(r=>scoreMap[r.assignment_id]=Number(r.score)||0);
+
+  individualScoreStudent=stu;
+  individualScoreAssignments=assignments2;
+  individualScoreMap=scoreMap;
+
+  renderIndividualStudentScore();
+  safe('individualScoreStatusBadge',el=>el.textContent='พบข้อมูลแล้ว');
+  toast(`แสดงคะแนนของ ${stu.full_name} แล้ว`);
+}
+
+function renderIndividualStudentScore(){
+  const stu=individualScoreStudent;
+  if(!stu) return;
+
+  safe('individualStudentCard',el=>el.classList.remove('hidden'));
+  safe('individualStudentName',el=>{
+    el.textContent=`${stu.prefix||''}${stu.full_name||''}`;
+    fitSingleLineText(el,32,15);
+  });
+  safe('individualStudentMeta',el=>{
+    el.textContent=`ห้อง ${stu.room||'-'} • เลขที่ ${stu.number??'-'} • รหัส ${stu.student_code||'-'}`;
+  });
+
+  const periods=[
+    {key:'pre',label:'ก่อนกลางภาค',className:'pre'},
+    {key:'mid',label:'กลางภาค',className:'mid'},
+    {key:'post',label:'หลังกลางภาค',className:'post'},
+    {key:'final',label:'ปลายภาค',className:'final'}
+  ];
+
+  let overallGot=0;
+  let overallFull=0;
+
+  const html=periods.map(period=>{
+    const list=(individualScoreAssignments||[])
+      .filter(a=>(a.period||'pre')===period.key)
+      .sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0));
+
+    let periodGot=0;
+    let periodFull=0;
+
+    const rows=list.map((a,idx)=>{
+      const v=individualScoreMap[a.id]!==undefined ? Number(individualScoreMap[a.id]) : 0;
+      const max=Number(a.max_score)||0;
+      periodGot+=v;
+      periodFull+=max;
+      const cls=scoreCellClass(v,max);
+
+      return `<tr>
+        <td>${periodWorkNo(a,idx,list)}</td>
+        <td class="text-left"><b>${escapeHtml(a.title||'-')}</b></td>
+        <td>${escapeHtml(max)}</td>
+        <td class="score-cell ${cls}">
+          <input class="score-input individual-score-input"
+            type="number"
+            step="0.01"
+            value="${escapeHtml(v)}"
+            data-student-id="${stu.id}"
+            data-assignment-id="${a.id}"
+            data-max-score="${escapeHtml(max)}"
+            data-original="${escapeHtml(v)}"
+            data-period="${period.key}"
+            title="แก้ไขคะแนนแล้วกด Enter หรือคลิกออก" />
+        </td>
+      </tr>`;
+    }).join('');
+
+    overallGot+=periodGot;
+    overallFull+=periodFull;
+
+    return `<section class="individual-period-block ${period.className}">
+      <div class="individual-period-head">
+        <div>
+          <h3>${period.label}</h3>
+          <p class="hint">${list.length} งาน</p>
+        </div>
+        <div class="individual-period-summary" id="individualSummary_${period.key}">
+          ${round2(periodGot)} / ${round2(periodFull)}
+        </div>
+      </div>
+      <div class="table-wrap individual-score-table-wrap">
+        <table class="individual-score-table">
+          <thead>
+            <tr><th>ลำดับ</th><th>ชิ้นงาน</th><th>คะแนนเต็ม</th><th>คะแนน</th></tr>
+          </thead>
+          <tbody>${rows || '<tr><td colspan="4">ยังไม่มีชิ้นงานในช่วงนี้</td></tr>'}</tbody>
+        </table>
+      </div>
+    </section>`;
+  }).join('');
+
+  safe('individualScorePeriods',el=>el.innerHTML=html);
+  safe('individualOverallScore',el=>el.innerHTML=`<span>คะแนนรวมทุกงาน</span><b>${round2(overallGot)} / ${round2(overallFull)}</b>`);
+
+  bindIndividualScoreInputs();
+}
+
+function bindIndividualScoreInputs(){
+  document.querySelectorAll('.individual-score-input').forEach(inp=>{
+    inp.onkeydown=e=>{
+      if(e.key==='Enter'){
+        e.preventDefault();
+        inp.blur();
+      }
+    };
+    inp.onchange=()=>updateIndividualScore(inp);
+    inp.onblur=()=>{
+      if(inp.value!==inp.dataset.original) updateIndividualScore(inp);
+    };
+  });
+}
+
+async function updateIndividualScore(inp){
+  if(inp.dataset.saving==='1') return;
+  const score=Number(inp.value);
+  const original=Number(inp.dataset.original||0);
+
+  if(Number.isNaN(score) || score<0){
+    toast('คะแนนต้องเป็นตัวเลข 0 ขึ้นไป');
+    inp.value=inp.dataset.original||0;
+    return;
+  }
+
+  if(original!==0 && score!==original){
+    const ass=(individualScoreAssignments||[]).find(a=>String(a.id)===String(inp.dataset.assignmentId));
+    const ok=confirm(
+      `คะแนนงานนี้เคยลงไว้แล้ว (${original} คะแนน)\n`+
+      `ชิ้นงาน: ${ass?.title||''}\n\n`+
+      `ต้องการแก้เป็น ${score} คะแนนหรือไม่?`
+    );
+    if(!ok){
+      inp.value=inp.dataset.original||0;
+      return;
+    }
+  }
+
+  inp.dataset.saving='1';
+  const payload={
+    student_id:inp.dataset.studentId,
+    assignment_id:inp.dataset.assignmentId,
+    score,
+    updated_at:new Date().toISOString()
+  };
+
+  const {error}=await supabaseClient
+    .from('scores')
+    .upsert(payload,{onConflict:'student_id,assignment_id'});
+
+  inp.dataset.saving='0';
+
+  if(error){
+    toast(error.message);
+    inp.value=inp.dataset.original||0;
+    return;
+  }
+
+  inp.dataset.original=String(score);
+  individualScoreMap[inp.dataset.assignmentId]=score;
+
+  const td=inp.closest('td');
+  if(td){
+    td.classList.remove('missing-score','zero-score','full-score','bonus-score');
+    const cls=scoreCellClass(score,inp.dataset.maxScore);
+    if(cls) td.classList.add(cls);
+  }
+
+  refreshIndividualScoreSummaries();
+  toast(original!==0 ? 'แก้ไขคะแนนเดิมแล้ว' : 'บันทึกคะแนนแล้ว');
+}
+
+function refreshIndividualScoreSummaries(){
+  const periods=['pre','mid','post','final'];
+  let overallGot=0;
+  let overallFull=0;
+
+  periods.forEach(period=>{
+    const list=(individualScoreAssignments||[]).filter(a=>(a.period||'pre')===period);
+    let got=0;
+    let full=0;
+
+    list.forEach(a=>{
+      got+=Number(individualScoreMap[a.id])||0;
+      full+=Number(a.max_score)||0;
+    });
+
+    overallGot+=got;
+    overallFull+=full;
+    safe(`individualSummary_${period}`,el=>el.textContent=`${round2(got)} / ${round2(full)}`);
+  });
+
+  safe('individualOverallScore',el=>el.innerHTML=`<span>คะแนนรวมทุกงาน</span><b>${round2(overallGot)} / ${round2(overallFull)}</b>`);
+}
+
+
 function focusBarcodeInput(){
   const input=$('barcodeInput');
   if(!input) return toast('ไม่พบช่องรับเครื่องยิง');
@@ -232,15 +577,25 @@ function bindKeyboardScannerListener(){
     const active=document.activeElement;
     const tag=(active?.tagName||'').toLowerCase();
     const isBarcodeInput=active?.id==='barcodeInput';
-    const isTypingField=['input','textarea','select'].includes(tag) && !isBarcodeInput;
+    const isIndividualInput=active?.id==='individualCodeInput';
+    const isAllowedScannerInput=isBarcodeInput || isIndividualInput;
+    const isTypingField=['input','textarea','select'].includes(tag) && !isAllowedScannerInput;
     if(isTypingField) return;
+
     if(e.key==='Enter' || e.key==='Tab'){
       const text=keyboardScanBuffer.trim();
       keyboardScanBuffer='';
       clearTimeout(keyboardScanTimer);
-      if(text.length>=1){ e.preventDefault(); processScannerText(text,'keyboard-wedge'); }
+
+      if(text.length>=1){
+        e.preventDefault();
+        const individualActive=$('individualScorePage')?.classList.contains('active');
+        if(individualActive) processIndividualScannerText(text,'keyboard-wedge');
+        else processScannerText(text,'keyboard-wedge');
+      }
       return;
     }
+
     if(e.key.length!==1) return;
     const now=Date.now();
     if(now-keyboardLastAt>90) keyboardScanBuffer='';
@@ -365,7 +720,7 @@ async function collectBackupData(){
     supabaseClient.from('attendance_sessions').select('*')
   ]);
   const err=[r.error,s.error,a.error,sc.error,att.error,ses.error].find(Boolean); if(err) throw err;
-  return {app:'Kru Dew QR Score Studio',version:'v45',backed_up_at:new Date().toISOString(),rooms:r.data||roomList,students:s.data||[],assignments:a.data||[],scores:sc.data||[],attendance:att.data||[],attendance_sessions:ses.data||[]};
+  return {app:'Kru Dew QR Score Studio',version:'v46',backed_up_at:new Date().toISOString(),rooms:r.data||roomList,students:s.data||[],assignments:a.data||[],scores:sc.data||[],attendance:att.data||[],attendance_sessions:ses.data||[]};
 }
 function backupFileName(){
   const d=new Date(); const p=n=>String(n).padStart(2,'0');
@@ -1031,7 +1386,7 @@ async function updateReportScore(inp){
   inp.dataset.saving='0';
   if(error){ toast(error.message); inp.value=inp.dataset.original||0; return; }
   inp.dataset.original=String(score);
-  const td=inp.closest('td'); if(td){ td.classList.remove('missing-score','zero-score','full-score'); const cls=scoreCellClass(score, inp.dataset.maxScore); if(cls) td.classList.add(cls); }
+  const td=inp.closest('td'); if(td){ td.classList.remove('missing-score','zero-score','full-score','bonus-score'); const cls=scoreCellClass(score, inp.dataset.maxScore); if(cls) td.classList.add(cls); }
   recalcReportRow(inp.closest('tr'));
   toast(original!==0 ? 'แก้ไขคะแนนเดิมแล้ว' : 'อัปเดตคะแนนแล้ว');
 }

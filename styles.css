@@ -568,3 +568,177 @@ button.warning{
   width:100%;
   line-height:1.08;
 }
+
+
+/* =========================================================
+   v46 เช็คคะแนนรายบุคคล
+   ========================================================= */
+.individual-score-search-card{
+  margin-bottom:20px;
+}
+.individual-score-search-grid{
+  display:grid;
+  grid-template-columns:1.25fr .75fr;
+  gap:16px;
+  align-items:start;
+}
+.individual-barcode-panel{
+  margin:0;
+}
+.individual-barcode-panel .barcode-row{
+  grid-template-columns:minmax(240px,1fr) auto auto;
+}
+.individual-camera-panel{
+  padding:16px;
+  border-radius:20px;
+  background:rgba(255,255,255,.055);
+  border:1px solid rgba(255,255,255,.12);
+}
+.individual-qr-reader{
+  margin-top:12px;
+  min-height:120px;
+  border-radius:16px;
+  overflow:hidden;
+  background:#07101c;
+  border:1px dashed rgba(255,255,255,.18);
+}
+.individual-qr-reader:empty{
+  min-height:120px;
+}
+.individual-student-card{
+  overflow:hidden;
+}
+.individual-student-head{
+  display:flex;
+  justify-content:space-between;
+  gap:18px;
+  align-items:center;
+  padding-bottom:18px;
+  border-bottom:1px solid rgba(255,255,255,.10);
+}
+.individual-student-name{
+  margin-top:4px;
+  font-size:32px;
+  font-weight:900;
+  color:#fff;
+  white-space:nowrap;
+  width:100%;
+  max-width:760px;
+  overflow:visible;
+}
+.individual-overall-score{
+  flex:0 0 auto;
+  min-width:180px;
+  padding:14px 18px;
+  border-radius:18px;
+  text-align:right;
+  background:rgba(32,213,255,.10);
+  border:1px solid rgba(32,213,255,.22);
+}
+.individual-overall-score span{
+  display:block;
+  color:#9fb3ce;
+  font-size:12px;
+  font-weight:700;
+}
+.individual-overall-score b{
+  display:block;
+  margin-top:2px;
+  color:#fff;
+  font-size:23px;
+}
+.individual-score-legend{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:14px 0 4px;
+}
+.individual-score-legend span{
+  padding:6px 10px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:800;
+  color:#334155;
+}
+.legend-zero{background:#fee2e2}
+.legend-full{background:#dcfce7}
+.legend-bonus{background:#dff4ff}
+.individual-score-periods{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:16px;
+  margin-top:16px;
+}
+.individual-period-block{
+  min-width:0;
+  border-radius:20px;
+  background:rgba(255,255,255,.045);
+  border:1px solid rgba(255,255,255,.10);
+  overflow:hidden;
+}
+.individual-period-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  padding:14px 16px 10px;
+}
+.individual-period-head h3{
+  margin:0;
+  font-size:18px;
+}
+.individual-period-head p{
+  margin:2px 0 0;
+  font-size:11px;
+}
+.individual-period-summary{
+  padding:7px 10px;
+  border-radius:10px;
+  background:rgba(255,255,255,.08);
+  color:#fff;
+  font-weight:900;
+  white-space:nowrap;
+}
+.individual-period-block.pre .individual-period-head{background:rgba(45,212,191,.08)}
+.individual-period-block.mid .individual-period-head{background:rgba(250,204,21,.07)}
+.individual-period-block.post .individual-period-head{background:rgba(96,165,250,.08)}
+.individual-period-block.final .individual-period-head{background:rgba(244,114,182,.07)}
+.individual-score-table-wrap{
+  margin:0 10px 10px;
+  max-height:420px;
+}
+.individual-score-table{
+  min-width:560px;
+}
+.individual-score-table th:nth-child(2),
+.individual-score-table td:nth-child(2){
+  text-align:left;
+  min-width:240px;
+}
+.individual-score-table th{
+  position:sticky;
+  top:0;
+  z-index:4;
+}
+.individual-score-table .score-input{
+  width:90px;
+}
+@media(max-width:1100px){
+  .individual-score-search-grid,
+  .individual-score-periods{
+    grid-template-columns:1fr;
+  }
+}
+@media(max-width:700px){
+  .individual-barcode-panel .barcode-row{
+    grid-template-columns:1fr;
+  }
+  .individual-student-head{
+    align-items:flex-start;
+    flex-direction:column;
+  }
+  .individual-overall-score{
+    width:100%;
+    text-align:left;
+  }
+}

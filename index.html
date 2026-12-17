@@ -4,15 +4,16 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Kru Dew QR Score Studio</title>
-  <meta name="app-version" content="v45-autofit-student-name" />
+  <meta name="app-version" content="v46-individual-score-check" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
-  <link rel="stylesheet" href="styles.css?v=v45-autofit-student-name" />
+  <link rel="stylesheet" href="styles.css?v=v46-individual-score-check" />
 </head>
 <body>
   <div class="bg-orb orb-1"></div><div class="bg-orb orb-2"></div>
   <aside class="sidebar">
     <div class="brand"><div class="logo">KD</div><div><b>QR Score Studio</b><span>By Kru Dew</span></div></div>
     <button class="nav active" data-page="scorePage">สแกนคะแนน</button>
+    <button class="nav" data-page="individualScorePage">เช็คคะแนนรายบุคคล</button>
     <button class="nav" data-page="attendancePage">เช็คเวลาเรียน</button>
     <button class="nav" data-page="workPage">จัดการชิ้นงาน</button>
     <button class="nav" data-page="assignmentOverviewPage">แสดงงานภาพรวมทุกห้อง</button>
@@ -100,6 +101,68 @@
       </div>
     </section>
 
+
+
+    <section id="individualScorePage" class="page">
+      <div class="card individual-score-search-card">
+        <div class="section-head">
+          <div>
+            <h2>เช็คคะแนนรายบุคคล</h2>
+            <p class="hint">ยิง QR / Barcode รหัสนักเรียน หรือกรอกรหัสเอง เพื่อดูและแก้ไขคะแนนทุกชิ้นงานของนักเรียนคนนั้น</p>
+          </div>
+          <span id="individualScoreStatusBadge" class="count-badge">รอค้นหา</span>
+        </div>
+
+        <div class="individual-score-search-grid">
+          <div class="barcode-panel individual-barcode-panel">
+            <div class="barcode-head">
+              <b>ยิง QR / Barcode รหัสนักเรียน</b>
+              <span>รองรับเครื่องยิงแบบ Keyboard Wedge</span>
+            </div>
+            <div class="barcode-row">
+              <input id="individualCodeInput" autocomplete="off" inputmode="none" placeholder="ยิง QR หรือกรอกรหัสนักเรียน เช่น 40201" />
+              <button id="individualLookupBtn" type="button">ค้นหา</button>
+              <button id="individualFocusBtn" type="button" class="ghost">พร้อมรับเครื่องยิง</button>
+            </div>
+            <p class="hint barcode-hint">เมื่อเครื่องยิงส่ง Enter หรือ Tab ระบบจะค้นหาให้อัตโนมัติ</p>
+          </div>
+
+          <div class="individual-camera-panel">
+            <div class="barcode-head">
+              <b>สแกนด้วยกล้อง</b>
+              <span>ใช้ QR รหัสนักเรียน</span>
+            </div>
+            <div class="button-row no-margin">
+              <button id="individualStartCameraBtn" type="button">เปิดกล้องสแกน</button>
+              <button id="individualStopCameraBtn" type="button" class="ghost">ปิดกล้อง</button>
+            </div>
+            <div id="individualQrReader" class="individual-qr-reader"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="individualStudentCard" class="card individual-student-card hidden">
+        <div class="individual-student-head">
+          <div>
+            <div class="eyebrow">INDIVIDUAL SCORE</div>
+            <div id="individualStudentName" class="individual-student-name">-</div>
+            <div id="individualStudentMeta" class="student-meta">-</div>
+          </div>
+          <div id="individualOverallScore" class="individual-overall-score">
+            <span>คะแนนรวม</span>
+            <b>0 / 0</b>
+          </div>
+        </div>
+
+        <div class="individual-score-legend">
+          <span class="legend-zero">0 คะแนน</span>
+          <span class="legend-full">คะแนนเต็ม</span>
+          <span class="legend-bonus">คะแนนพิเศษเกินคะแนนเต็ม</span>
+        </div>
+
+        <div id="individualScorePeriods" class="individual-score-periods"></div>
+      </div>
+    </section>
 
     <section id="attendancePage" class="page">
       <div class="card">
@@ -515,7 +578,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
-  <script src="./config.js?v=v45-autofit-student-name"></script>
-  <script src="./app.js?v=v45-autofit-student-name"></script>
+  <script src="./config.js?v=v46-individual-score-check"></script>
+  <script src="./app.js?v=v46-individual-score-check"></script>
 </body>
 </html>
